@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .client import call
 from .prompts import AGENT, FUNCTIONS
+from .texture import TOOL, create
 from .world import World, dump, message, sha, verify
 
 
@@ -34,7 +35,7 @@ def restore(root, settings):
     return world, last["index"], sum(e.get("usage", {}).get("output", 0) for e in events), last["end_s"]
 
 
-def interact(world, rec, dest, mode):
+def interact(world, rec, dest, mode, texture=False):
     if mode == "text":
         rec.update(world.act(rec["output"], dest))
         world.history.extend([dict(role="assistant", content=rec["output"]),
@@ -60,10 +61,15 @@ def interact(world, rec, dest, mode):
                 command = "INSPECT\n" + json.dumps(args["images"])
             case "FINISH":
                 command = "FINISH\n" + args["note"]
+            case "TEXTURE" if texture:
+                command = "TEXTURE\n" + json.dumps(args, ensure_ascii=False)
             case _:
                 raise ValueError(fn["name"])
         rec["output"] = command
-        rec.update(world.act(command, dest))
+        if fn["name"] == "TEXTURE":
+            rec.update(action="TEXTURE", images=[], **create(world, args))
+        else:
+            rec.update(world.act(command, dest))
     for fn in calls:
         world.history.extend([fn, dict(type="function_call_output", call_id=fn["call_id"], output=rec["feedback"])])
     if rec["images"]:
@@ -75,8 +81,14 @@ def run(args):
     settings = dict(model=args.model, reasoning={"effort": args.effort}, stream=True, store=False)
     if args.mode == "native":
         settings.update(tools=FUNCTIONS, tool_choice="required", parallel_tool_calls=False)
+    if args.texture:
+        if args.mode != "native":
+            raise ValueError("Texture mode requires native tools")
+        settings["tools"] = [*FUNCTIONS, TOOL]
     config = {**settings, "attempts": args.attempts, "token_budget": args.budget,
               "call_guard": args.calls, "total_output_guard": args.total}
+    if args.spatial:
+        config["spatial"] = True
     if args.resume:
         if (args.out/"accepted.json").exists() or json.loads((args.out/"config.json").read_text()) != config:
             raise ValueError("Can only resume an incomplete run with identical configuration")
@@ -89,7 +101,7 @@ def run(args):
             world, n, spent, offset = restore(root, settings)
             total = spent
         else:
-            world = World(args.input, root, args.width)
+            world = World(args.input, root, args.width, texture=args.texture, spatial=args.spatial)
             if args.mode == "native":
                 world.history[0]["content"] = AGENT
             total, offset = 0, 0
@@ -116,7 +128,7 @@ def run(args):
                 if rec.get("model") != args.model:
                     raise ValueError(f"Unexpected model label {rec.get('model')}")
                 t = time.monotonic()
-                interact(world, rec, dest, args.mode)
+                interact(world, rec, dest, args.mode, args.texture)
                 rec["tool_s"] = round(time.monotonic()-t, 4)
                 retries = 0
             rec["end_s"] = round(time.monotonic()-start, 4)
@@ -149,6 +161,8 @@ if __name__ == "__main__":
     cli.add_argument("--effort", default="high")
     cli.add_argument("--mode", choices=("native", "text"), default="native")
     cli.add_argument("--resume", action="store_true", help="retry unanswered request in session 1")
+    cli.add_argument("--texture", action="store_true", help="enable a single optional appearance asset")
+    cli.add_argument("--spatial", action="store_true", help="request a shared 3D event and camera reprojection")
     cli.add_argument("--attempts", type=int, default=5)
     cli.add_argument("--budget", type=int, default=1_000_000)
     cli.add_argument("--calls", type=int, default=80)

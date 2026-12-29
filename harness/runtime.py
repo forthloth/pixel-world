@@ -15,7 +15,7 @@ def _isolate(probe):
     readable = {"/usr/lib", "/System/Library", sys.base_prefix, sys.prefix, str(root)}
     roots = " ".join(f"(subpath {json.dumps(path)})" for path in readable)
     locked = ("first_frame.png", "task_spec.json", "prompt.txt",
-              "GENERATION_RULES.md", "generate.py", "artifact_io.py")
+              "GENERATION_RULES.md", "generate.py", "artifact_io.py", "texture.png")
     if probe:
         locked += ("frames.npy",)
     files = " ".join(f"(literal {json.dumps(str(root/name))})" for name in locked)

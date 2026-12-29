@@ -38,6 +38,16 @@ class WorldTests(unittest.TestCase):
         self.assertIsNone(w.candidate)
         self.assertFalse(w.act("FINISH", self.log)["ok"])
 
+    def test_patch_preserves_indentation(self):
+        w = self.world
+        w.act("EDIT\ndef f():\n    x = 1\n    return x", self.log)
+        e = w.act("EDIT PATCH\n    x = 1\n===REPLACE===\n    x = 2", self.log)
+        self.assertTrue(e["ok"])
+        self.assertEqual(w.program.read_text(), "def f():\n    x = 2\n    return x\n")
+        e = w.act("EDIT PATCH\n    x = 2\n\n===REPLACE===\n", self.log)
+        self.assertTrue(e["ok"])
+        self.assertEqual(w.program.read_text(), "def f():\n    return x\n")
+
     def test_reconstruct_input(self):
         w = self.world
         body = {"input": [*w.history, {"type": "function_call_output", "output": "test"}]}

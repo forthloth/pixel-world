@@ -130,6 +130,7 @@ async function record(host, id, event) {
   links.append(link("完整输入 JSON", path), link("本次链接", `#${id}-call-${event.index}`));
   if (event.first_visible_s != null) links.append(`首段可见输出 ${sec(event.first_visible_s)} s`);
   if (event.lines != null) links.append(`程序 ${count(event.lines)} 行`);
+  if (event.program) links.append(`SHA-256 ${event.program.slice(0,12)}`);
   const input = el("div", "正在载入输入…");
   host.append(links, input, el("h4", "模型输出"));
   if (event.comment) host.append(el("pre", event.comment));
@@ -140,6 +141,10 @@ async function record(host, id, event) {
     host.append(args);
   }
   host.append(el("h4", event.action === "API" ? "请求状态" : "工具回执"), el("pre", text(event.feedback) || "无文本回执"));
+  if (event.texture) {
+    host.append(el("pre", text(event.texture)));
+    images(host, id, [{png:"texture.png"}]);
+  }
   images(host, id, event.images);
   try {
     const req = await load(path);

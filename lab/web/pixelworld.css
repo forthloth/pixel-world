@@ -107,6 +107,10 @@ footer { flex-wrap:wrap }
 .report-link:hover { background:#d6eee7 }
 .report-link strong { font-size:18px }
 .report-link span { font-size:14px; color:var(--ink) }
+.studies { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+.studies a+a { background:#fcf1e7; color:var(--rust); border-color:currentColor }
+.studies a+a:hover { background:#fbe2d2 }
+@media(max-width:680px) { .studies { grid-template-columns:1fr; gap:0 } .studies a+a { margin-top:10px } }
 @media(max-width:890px) { .mast nav { width:100%; justify-content:space-between; flex-wrap:wrap; gap:0 12px } }
 @media(max-width:540px) { nav a.new-runs { display:none } }
 @media(max-width:980px) {

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>书店里掉落的照片 · PixelWorld 人物实验</title>
+  <link rel="icon" href="../media/icon.png">
+  <link rel="stylesheet" href="../pixelworld.css">
+  <link rel="stylesheet" href="bookshop.css">
+  <script defer src="bookshop.js"></script>
+</head>
+<body>
+  <header class="mast wrap">
+    <h1><a href="../"><img src="../media/logo.png" width="1417" height="228" alt="PixelWorld"></a><span>人物实验</span></h1>
+    <div class="resources"><a href="../runs/">逐次调用</a><a href="#cost">效率对照</a><a href="#print">纹理细节</a></div>
+  </header>
+  <main class="wrap">
+    <section>
+      <div class="section-head">
+        <h2>书店里掉落的照片</h2>
+        <div class="modes" role="group" aria-label="对照方式">
+          <button data-mode="spatial">共享三维轨迹</button><button data-mode="original">原始流程</button><button data-mode="swap">固定轨迹换纹理</button><button data-mode="plate">人物近景补全</button>
+        </div>
+      </div>
+      <p class="lead">书店老板倾斜红书，照片从书页间滑落。换个角度重看这一次掉落，再回到原机位，照片还在原处吗？</p>
+      <div id="compare">
+        <figure><figcaption><b id="leftTitle">纯程序</b><a id="leftLink"></a></figcaption><video id="left" aria-labelledby="leftTitle" muted playsinline preload="auto"></video></figure>
+        <figure><figcaption><b id="rightTitle" class="warm">程序 + 单次扩散</b><a id="rightLink"></a></figcaption><video id="right" aria-labelledby="rightTitle" muted playsinline preload="auto"></video></figure>
+      </div>
+      <div class="timeline">
+        <button id="play" aria-label="同步播放" title="同步播放">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8Z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+        </button>
+        <input id="scrub" aria-label="选择帧" type="range" min="0" max="119" value="0">
+        <output id="clock">F000 / 119</output>
+      </div>
+      <div class="resources shortcuts">
+        <button data-frame="0">首帧</button><button data-frame="37">滑落</button><button data-frame="80">换镜</button><button data-frame="119">回访</button>
+        <a href="../runs/human/workspace/first_frame.png">输入参考图</a>
+        <a href="https://github.com/forthloth/pixel-world/blob/main/lab/bookshop/prompt.txt">任务原文</a>
+      </div>
+      <p class="note" id="caption" aria-live="polite"></p>
+      <p id="error" role="status" hidden></p>
+      <details class="evidence">
+        <summary>人物动了多少？换镜后还原了吗？</summary>
+        <p>四次自主运行只收到同一张参考图与同一段任务文字。两版三维程序都移动了书和手，但原机位里脸部区域的像素始终与首帧相同。近景有手指变形、袖口错位和衣摆截断。</p>
+        <p>纯程序回访的 16 帧全部等于换镜前的第 67 帧。扩散组回访先重放了第 42–55 帧，最后一帧与换镜前相比有 4,896 个像素变化，最大通道差 2/255。</p>
+        <p><a href="#plate">人物补全对照</a>另用原图和模型第 62 帧预览，通过手写修补提示让 ImageGen 生成一张近景底图。衣摆和袖口更连贯，右侧手指仍不自然。近景固定了握姿，保留原程序的照片轨迹、阴影和遮挡掩码。85 帧远景在编码前逐像素相同。此项未获得生成计时和用量，未计入下表。</p>
+        <div class="resources"><a href="../runs/spatial-flux/033/view-2.png">第 62 帧</a><a href="plate.png">人物底图</a><a href="https://github.com/forthloth/pixel-world/blob/main/lab/bookshop/reference.md">补全提示</a><a href="plate.py">重放程序</a><a href="plate.json">逐帧核对</a></div>
+      </details>
+    </section>
+    <section id="cost">
+      <div class="section-head"><h2>把外观交给扩散模型，首稿快了吗？</h2><a href="diagnostics.json">复测记录</a></div>
+      <p>原始流程的首稿用时几乎相同。加入共享三维轨迹要求后，两版相差约 2.56 秒。两组中加入扩散都减少了首稿输出 token，单次实测均未缩短等待。</p>
+      <p>三维组加入扩散后，首稿输出减少了 18.4%，全程输出却从 18,159 增至 24,811 token，增加了 36.6%。首稿后，两组都花了大量时间修改近景机位。扩散组还多次改回原来的照片朝向。</p>
+      <div class="scroll"><table>
+        <thead><tr><th>方法与逐次记录</th><th>首稿行数</th><th>首稿输出</th><th>首稿耗时</th><th>全程输入</th><th>全程输出</th><th>全程耗时</th></tr></thead>
+        <tbody id="results"></tbody>
+      </table></div>
+      <p class="note">每种方法各运行一次，GPT-6.2-sol，high，120 帧，24 fps。首稿计至首次执行并通过格式和首帧检查。时间含 API 等待和工具开销。输入含缓存，输出含推理。</p>
+      <p class="note">原始纯程序组第 6 次补丁的缩进被工具误删。第 7–13 次调用历时 90.27 秒，包含排错与重试。修复解析器后，重放第 6 次补丁所得源码与终稿哈希相同。全程耗时保留该异常，不据此推算加速比。</p>
+      <p class="note">三维扩散组第 3、4 次删除同一行时，解析器未保留空替换。第 5 次模型扩大匹配范围后成功。两次失败计入首稿，现已补充测试。</p>
+      <p class="note">三维扩散组围绕照片朝向改了两轮。<a href="../runs/#spatial-flux-call-11">第 11–13 次调用</a>耗时 60.49 秒，<a href="../runs/#spatial-flux-call-24">第 24–26 次调用</a>耗时 100.38 秒。两轮合计输出 4,921 token，期间都没有执行或看图，最后都回到各自起点的源码。实际能省多少时间还需要对照实验。</p>
+    </section>
+    <section id="print">
+      <div class="section-head"><h2>一次生成，两个机位共用</h2><a href="#swap">固定轨迹播放</a></div>
+      <p class="lead">原图里看不到照片正面。纯程序用噪声、折线和多边形绘制灯塔。扩散组由模型自己描述这张照片，FLUX.2 Klein 生成一张纹理，运动、投影和遮挡仍由程序决定。</p>
+      <div class="prints">
+        <figure><figcaption><b>程序绘制</b><span>720 × 480</span></figcaption><img loading="lazy" src="procedural.png" alt="程序绘制的海岸灯塔"></figure>
+        <figure><figcaption><b class="warm">扩散补全</b><span>768 × 512</span></figcaption><img loading="lazy" src="../runs/hybrid/texture.png" alt="单次扩散生成的海岸灯塔"></figure>
+      </div>
+      <div class="stats">
+        <div><span>原始流程首次纹理调用</span><strong>26.68 秒</strong><small>含环境、加载、推理与回传</small></div>
+        <div><span>其中首次推理</span><strong>3.00 秒</strong><small>RTX PRO 6000 · BF16 · 4 步</small></div>
+        <div><span>常驻后推理中位数</span><strong>0.294 秒</strong><small>独立复测，预热后 5 次，不含传输</small></div>
+      </div>
+      <p>用纯程序首稿做一次受控替换，保留原始随机数序列和所有动作。对比编码前的 120 帧，只有 1.248% 的像素改变。黑白纹理探测确认，变化全部落在照片画面内。两个版本回访的 18 帧均与各自第 57 帧逐像素一致。</p>
+      <p class="note">固定轨迹实验保留原绘图计算，仅检验外观替换范围。回访复用静止末态。实验尚未验证人物转身、手指遮挡恢复或长视频记忆。</p>
+    </section>
+  </main>
+  <footer class="wrap"><span>独立实验 · 灵感来自 <a href="https://github.com/ziplab/ATAS/tree/main/examples/bookstore">ATAS 书店案例</a></span>
+    <div class="resources"><a href="report.json">逐帧验证</a><a href="https://github.com/forthloth/pixel-world/tree/main/lab/bookshop">参考图与说明</a><a href="../">程序复测</a></div>
+  </footer>
+</body>
+</html>

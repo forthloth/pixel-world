@@ -59,7 +59,8 @@ def measure(events, root):
                 repeats.append([seen[digest], e["index"]])
             seen.setdefault(digest, e["index"])
     result = {"same_png": repeats, "failed_actions": [e["index"] for e in events if not e["ok"]]}
-    for name, actions in (("prepare", ("INSPECT", "PROBE")), ("edit", ("EDIT", "EDIT PATCH")), ("exec", ("EXEC",))):
+    for name, actions in (("prepare", ("INSPECT", "PROBE")), ("edit", ("EDIT", "EDIT PATCH")),
+                          ("texture", ("TEXTURE",)), ("exec", ("EXEC",))):
         result[name] = stats([e for e in events if e["action"] in actions])
     # A pasted program inside an invalid text block can still inform the next EDIT.
     for e in events:
@@ -71,6 +72,20 @@ def measure(events, root):
             result["failed_draft_lines"] = {"same": sum(m.size for m in matches.get_matching_blocks()),
                                              "first": len(clean(source)), "prior": len(clean(pasted))}
     return result
+
+
+def repeats(events):
+    """Track only successful writes. A return to a source version is not a time saving."""
+    seen, previous, matches = {}, None, []
+    for e in events:
+        if not e["ok"] or e["action"] not in ("EDIT", "EDIT PATCH"):
+            continue
+        sha256 = e["program"]
+        if sha256 in seen:
+            matches.append(dict(index=e["index"], same_as=seen[sha256], unchanged=sha256 == previous))
+        seen[sha256] = e["index"]
+        previous = sha256
+    return matches
 
 
 def publish(run, dest, entry):
@@ -110,6 +125,11 @@ def publish(run, dest, entry):
             movie(src/"frames.npy", dest/f"{key}.mp4")
     (dest/"workspace").mkdir(exist_ok=True)
     shutil.copyfile(root/"workspace"/"first_frame.png", dest/"workspace"/"first_frame.png")
+    for e in events:
+        if e.get("texture"):
+            texture = root/"workspace"/"texture.png"
+            assert sha(texture) == e["texture"]["hashes"][0]
+            shutil.copyfile(texture, dest/"texture.png")
     head = dict(id=dest.name, title=entry["title"], benchmark=entry["benchmark"],
                 model=req["model"], summary=entry["summary"], first_s=events[first-1]["end_s"],
                 **{k: a[k] for k in ("first", "final", "elapsed_s")}, **stats(events))
@@ -117,7 +137,8 @@ def publish(run, dest, entry):
     report = {**head, **{k: entry[k] for k in ("source", "source_url", "findings", "notes")},
               "effort": req["reasoning"]["effort"], "events": events,
               "prompt": (root/"workspace"/"prompt.txt").read_text(), "before": stats(events[:first]),
-              "after": stats(events[first:]), "audit": measure(events[:first], root), "replay": replay}
+              "after": stats(events[first:]), "audit": measure(events[:first], root),
+              "repeated_sources": repeats(events), "replay": replay}
     dump(dest/"report.json", report)
     print(dest.name, report["before"], report["audit"])
     return head
@@ -141,6 +162,19 @@ def build(data, site):
                                 else {"status": "interrupted", "usage": None}))
         debug[name] = dict(image=f"{name}/workspace/first_frame.png", calls=records)
     dump(site / "runs" / "debug.json", debug)
+    if any(c["id"] == "human" for c in cases):
+        extra = site/"bookshop"
+        for name in ("procedural.png", "swapped.mp4", "report.json"):
+            shutil.copyfile(data/"swap"/name, extra/name)
+        shutil.copyfile(data/"diagnostics.json", extra/"diagnostics.json")
+        for name in ("plate.mp4", "plate.json", "plate.py"):
+            shutil.copyfile(data/"plate"/name, extra/name)
+        shutil.copyfile(HERE/"bookshop"/"close_plate.png", extra/"plate.png")
+        plate = read(extra/"plate.json")
+        if (plate["source_sha256"] != sha(site/"runs/spatial-flux/final.py")
+                or plate["variant_sha256"] != sha(extra/"plate.py")
+                or plate["plate"]["sha256"] != sha(extra/"plate.png")):
+            raise ValueError("The published close-up differs from the measured replay")
     for p in site.rglob("*"):
         if not p.is_file():
             continue

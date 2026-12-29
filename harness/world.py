@@ -50,9 +50,11 @@ class World:
         state.history, state.candidate = history, None
         state.inputs = {p: sha(p) for p in (state.first, state.work/"prompt.txt", state.work/"task_spec.json",
                                              state.work/"GENERATION_RULES.md")}
+        if (state.work/"texture.png").exists():
+            state.inputs[state.work/"texture.png"] = sha(state.work/"texture.png")
         return state
 
-    def __init__(self, src: Path, root: Path, width: int):
+    def __init__(self, src: Path, root: Path, width: int, texture=False, spatial=False):
         self.root, self.work = root, root / "workspace"
         self.work.mkdir(parents=True)
         self.program = self.work / "generate.py"
@@ -63,6 +65,11 @@ class World:
         task = (src / "prompt.txt").read_text().strip()
         (self.work / "prompt.txt").write_text(task)
         rules = prompts.RULES.format(**self.spec, seconds=self.spec["frames"]/self.spec["fps"])
+        if texture:
+            from .texture import EXCEPTION
+            rules += EXCEPTION
+        if spatial:
+            rules += prompts.SPATIAL
         (self.work / "GENERATION_RULES.md").write_text(rules)
         dump(self.work / "task_spec.json", self.spec)
         request = (f"{prompts.SESSION}\n\n--- prompt.txt ---\n{task}\n\n--- GENERATION_RULES.md ---\n{rules}"
@@ -101,9 +108,10 @@ class World:
         return images
 
     def act(self, text, log):
-        header, _, body = text.strip().partition("\n")
+        header, _, body = text.lstrip().partition("\n")
         header = header.strip()
-        body = re.sub(r"^```(?:python|json|py)?\s*\n(.*)\n```$", r"\1", body.strip(), flags=re.S)
+        if header != "EDIT PATCH":
+            body = re.sub(r"^```(?:python|json|py)?\s*\n(.*)\n```$", r"\1", body.strip(), flags=re.S)
         event = dict(action=header, ok=True, feedback="", images=[])
         try:
             if header in ("EDIT", "EDIT PATCH"):

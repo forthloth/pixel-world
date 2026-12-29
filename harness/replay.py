@@ -22,6 +22,8 @@ def replay(run):
             dest = Path(folder)
             for name in ("first_frame.png", "task_spec.json", "prompt.txt", "GENERATION_RULES.md"):
                 shutil.copyfile(base/"workspace"/name, dest/name)
+            if (base/"workspace"/"texture.png").exists():
+                shutil.copyfile(base/"workspace"/"texture.png", dest/"texture.png")
             shutil.copyfile(src/"generate.py", dest/"generate.py")
             t = time.monotonic()
             status = execute(dest)

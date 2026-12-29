@@ -18,6 +18,8 @@ def workspace(work, probe):
         raise RuntimeError("Linux isolation needs a privileged launcher with chroot and setuid")
     locked = {"first_frame.png", "task_spec.json", "prompt.txt",
               "GENERATION_RULES.md", "generate.py", "artifact_io.py"}
+    if (work / "texture.png").is_file():
+        locked.add("texture.png")
     if probe:
         locked.add("frames.npy")
     with tempfile.TemporaryDirectory(dir=work.parent, prefix=".jail-") as tmp:

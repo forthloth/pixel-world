@@ -36,11 +36,14 @@ Editing invalidates the previous output. A submission requires successful EXEC o
 
 AGENT = """You are an autonomous pixel programming agent in an offline Python workspace. Use one tool per turn. The working directory contains the supplied files. Python has numpy, scipy, cv2, PIL and artifact_io. Use artifact_io.save(frames, '.') for uint8 RGB arrays (T,H,W,3) or an iterable of frames. No shell, internet, or external tools. Each execution is a fresh Python process. Editing invalidates the previous output."""
 
+SPATIAL = """
+- Shared world experiment: infer geometry from the image. Evaluate a single world-space event as a function of event time. Reuse its exact poses for any replay, and persist the settled state. Use explicit 3D coordinates, perspective cameras with distinct centers, depth-dependent parallax, occlusion and surface contact. Use anatomically grounded articulation for a person and rigid transforms for held objects. Avoid flat image deformation, zoom-only replay or a single homography on the entire image. Keep the shot schedule and projections legible in the source."""
 
-def function(name, description, **properties):
+
+def function(name, help_text, **properties):
     schema = {"type": "object", "properties": properties, "required": list(properties),
               "additionalProperties": False}
-    return dict(type="function", name=name, description=description, parameters=schema, strict=True)
+    return dict(type="function", name=name, description=help_text, parameters=schema, strict=True)
 
 
 FUNCTIONS = [
