@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fbfbf8">
+  <title>PixelWorld 程序复测 · 双手不动，火龙果还会入盘吗？</title>
+  <meta name="description" content="逐帧对照 PixelWorld 机械臂抓取和固定双手的结果，查看小球运动、阴影复用与论文的修稿成本。">
+  <link rel="icon" href="media/icon.png">
+  <link rel="stylesheet" href="pixelworld.css">
+  <script defer src="pixelworld.js"></script>
+</head>
+<body>
+  <!-- Lucide and Feather icons. See LICENSE-lucide.txt. -->
+  <header>
+    <div class="wrap mast">
+      <h1><img src="media/logo.png" width="1417" height="228" alt="PixelWorld"><span>程序复测</span></h1>
+      <nav aria-label="本页内容">
+        <a href="runs/" class="new-runs">从头生成</a>
+        <a href="#grasp">机械臂</a><a href="#ball">小球</a>
+        <a href="#cache">阴影复用</a><a href="#revision">修稿成本</a>
+        <a href="audit.json" download="pixelworld-audit.json" title="下载实验数据 JSON" aria-label="下载实验数据 JSON">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <a class="report-link" href="runs/">
+      <strong>从首帧到第一份有效程序</strong>
+      <span>GPT-6.2-Sol 实跑 · 小球与机械臂的逐次调用、工具反馈和初稿对照</span>
+    </a>
+    <section id="grasp">
+      <div class="section-head">
+        <h2>双手不动，火龙果仍会入盘 <small>RoboJudge 0041</small></h2>
+        <label class="overlay"><input id="overlay" type="checkbox" checked>标出抓取点偏差</label>
+      </div>
+      <p class="lead">把机械臂的双手固定在起始姿态，<strong>120 帧中每一帧的果心位置都和原程序相同</strong>。代码先算出果实的位置，再让手跟着果实移动。</p>
+      <video id="replay" src="media/grasp.mp4" preload="none" muted playsinline aria-hidden="true"></video>
+      <div id="compare">
+        <figure>
+          <figcaption><b>原程序</b><span>左手 / 右手偏差 <output id="normal">0.00 / 0.00</output> px</span></figcaption>
+          <canvas width="720" height="450" aria-label="原程序的双手机械臂抓取火龙果"></canvas>
+        </figure>
+        <figure>
+          <figcaption><b class="warm">固定双手</b><span>左手 / 右手偏差 <output id="fixed">251.40 / 187.88</output> px</span></figcaption>
+          <canvas width="720" height="450" aria-label="双手停留在起点，火龙果仍然沿相同轨迹移动"></canvas>
+        </figure>
+      </div>
+      <div class="timeline">
+        <button id="play" type="button" title="播放" aria-label="播放">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></svg>
+        </button>
+        <button id="back" type="button" title="上一帧" aria-label="上一帧"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6a2 2 0 0 0-3.029-1.715l-9.997 5.998a2 2 0 0 0-.003 3.432l10 6A2 2 0 0 0 17 18zM21 20V4"/></svg></button>
+        <button id="forward" type="button" title="下一帧" aria-label="下一帧"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6a2 2 0 0 1 3.029-1.715l9.997 5.998a2 2 0 0 1 .003 3.432l-10 6A2 2 0 0 1 7 18zM3 4v16"/></svg></button>
+        <input type="range" id="scrub" min="0" max="119" value="60" aria-label="机械臂视频帧">
+        <span id="clock">F060 · 2.500 s</span>
+      </div>
+      <div class="marks" aria-label="机械臂关键帧">
+        <a href="#frame-0">初始 <small>F00</small></a>
+        <a href="#frame-34">靠近 <small>F34</small></a>
+        <a href="#frame-46">抓住 <small>F46</small></a>
+        <a href="#frame-60" aria-current="true">抬起 <small>F60</small></a>
+        <a href="#frame-74">搬运 <small>F74</small></a>
+        <a href="#frame-88">入盘 <small>F88</small></a>
+        <a href="#frame-119">撤回 <small>F119</small></a>
+      </div>
+      <p id="error" role="status" hidden>同步回放暂时不可用。<a href="media/grasp.mp4">打开原程序与固定双手对照视频</a></p>
+      <div class="reading">
+        <p><b>两组果心</b> <span id="center">(561.56, 410.56)</span> px</p>
+        <p>第 46 至 88 帧，原程序两侧抓取点的偏差均为 0，固定后均至少为 <b>162.16 px</b>。</p>
+      </div>
+      <p class="note">本地重放使用公开演示视频的首帧重建输入，未重新调用模型。连线表示手上抓取点与果实目标点之间的二维距离，按 1152 × 720 坐标计算，无法据此判断接触力。</p>
+      <details>
+        <summary>为什么双手没有抓住，果实仍然移动？</summary>
+        <p>PixelWorld 让模型编写并执行 Python，可在查看画面后继续修改。程序直接计算运动和 RGB 像素。在 GPT-6.3-Astra 的这个例子里，<code>motion(t)</code> 由帧号计算果实的平移、旋转和缩放，再把果实上的两个点作为双手的目标。渲染时依次叠加后侧手指、果实和前侧手指，形成遮挡。</p>
+        <p>我们只把函数返回的双手姿态替换为第 0 帧的值，保留抬升量、搬运进度和阴影计算。因此手的阴影仍会变化。第 88 帧，两组果心都从 (562, 452) 移到了 (593, 609)。这个干预检验了这份程序中果实轨迹对双手姿态的依赖，结论仅限此例。</p>
+        <p class="resources">
+          <a href="https://github.com/forthloth/pixel-world/blob/2c9f00d2a230dfc842b847f04a611b579c981475/docs/code/astra_robojudge_0041.py#L265-L302">机械臂源码</a>
+          <a href="media/track.json" download>120 帧轨迹</a>
+          <a href="media/anchors.json" download>抓取点坐标</a>
+          <a href="media/grasp.mp4" download>对照视频</a>
+        </p>
+      </details>
+    </section>
+    <section id="ball">
+      <div class="section-head">
+        <h2>小球何时折返，又为何停下？ <small>Physics-IQ 0019</small></h2>
+        <a href="https://github.com/forthloth/pixel-world/blob/2c9f00d2a230dfc842b847f04a611b579c981475/docs/code/astra_piq_0019.py#L84-L150">小球运动源码</a>
+      </div>
+      <div class="ball-grid">
+        <video id="rolling" src="media/ball.mp4" poster="media/ball.jpg" preload="none" playsinline controls muted aria-label="小球上坡、折返、碰到管口并停下的官方演示"></video>
+        <div>
+          <p>这份程序用重力、坡度和滚动阻力算出折返时刻。小球撞到管口后，程序再根据反弹速度、滑动摩擦和滚动阻力计算停止位置。</p>
+          <div class="events" aria-label="小球运动事件">
+            <button data-event="t1"><time>0.240 s</time>进入斜坡</button>
+            <button data-event="t2"><time>0.587 s</time>到达最高点，开始折返</button>
+            <button data-event="t3"><time>0.984 s</time>回到桌面</button>
+            <button data-event="t4"><time>1.669 s</time>撞到管口后反弹</button>
+            <button data-event="stop"><time>2.956 s</time>停止滚动</button>
+          </div>
+          <p class="note">视频来自作者。时间由脚本计算，画面定位到 24 fps 下最近的一帧。</p>
+        </div>
+      </div>
+    </section>
+    <section id="cache">
+      <div class="section-head">
+        <h2>共享阴影投影能省多少时间？ <small>本地复测 · 0041</small></h2>
+        <a href="https://github.com/forthloth/pixel-world/blob/2c9f00d2a230dfc842b847f04a611b579c981475/docs/code/astra_robojudge_0041.py#L362-L363">阴影源码</a>
+      </div>
+      <p>同一只手的两层阴影用到相同的轮廓和变换矩阵。共用一次投影后，仍分别按各自的半径做模糊处理。</p>
+      <div class="stats">
+        <div><small>投影次数</small><strong>833 → 595</strong><span>少算 238 次，减少 28.6%</span></div>
+        <div><small>逐帧 RGB 完全相同</small><strong>120 / 120</strong><span>编码前对比每帧 SHA-256</span></div>
+        <div><small>渲染耗时</small><strong>8.0694 → 8.0326 s</strong><span>单次少约 0.037 秒</span></div>
+      </div>
+      <p class="note">同一帧交替安排两种实现的执行顺序。每种实现只渲染一遍，计时不含模型调用与视频编码。单次差值很小，尚不能确认有稳定的加速。</p>
+    </section>
+    <section id="revision">
+      <div class="section-head">
+        <h2>从首份有效初稿到终稿 <small>Physics-IQ · 论文数据</small></h2>
+        <a href="https://spherelab.ai/PixelWorld/media/PixelWorld.pdf#page=10">论文图 8A</a>
+      </div>
+      <p>论文报告的五个模型中，修稿让 API 成本增加了 10% 至 112%，物理评分的相对提升均低于 1%。</p>
+      <table>
+        <thead><tr><th>模型</th><th>API 成本变化</th><th>评分变化</th></tr></thead>
+        <tbody>
+          <tr><th>DeepSeek-V4.1</th><td><meter value="44" max="112"></meter>+44%</td><td><strong>+0.4%</strong></td></tr>
+          <tr><th>GPT-6.1-Sol</th><td><meter value="112" max="112"></meter>+112%</td><td><strong>+0.7%</strong></td></tr>
+          <tr><th>GPT-6.2-Sol</th><td><meter value="38" max="112"></meter>+38%</td><td><strong>+0.7%</strong></td></tr>
+          <tr><th>Gemini Hydrogen</th><td><meter value="21" max="112"></meter>+21%</td><td><strong>+0.3%</strong></td></tr>
+          <tr><th>GPT-6.3-Astra</th><td><meter value="10" max="112"></meter>+10%</td><td><strong>+0.1%</strong></td></tr>
+        </tbody>
+      </table>
+      <p class="note">两列均为相对初稿的百分比变化。作者的汇总结果没有给出机械臂单例的调用明细，无法据此判断具体哪次修改可以省掉。</p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>独立复测 · 视频与程序来自 <a href="https://github.com/Sphere-AI-Lab/PixelWorld">Ma 等人的 PixelWorld</a> · <a href="LICENSE.txt">Apache 2.0</a></span>
+    <div class="resources"><a href="audit.py" download>复测脚本</a><a href="audit.json" download>复测数据</a><a href="https://github.com/forthloth/pixel-world">代码仓库</a></div>
+  </footer>
+</body>
+</html>

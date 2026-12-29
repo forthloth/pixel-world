@@ -42,6 +42,13 @@
 
 ---
 
+## Independent reproduction in this fork
+
+[Experiment report and videos](https://pixelworld-audit.pages.dev/runs/) · [Harness, measurement and reproduction](harness/README.md) · [Report builder](lab/build.py)
+
+The experiments in this fork use independently implemented tools and fresh model sessions.
+The upstream description and released programs follow below.
+
 ## Overview
 
 Video generators produce visually realistic videos, yet still struggle with physical consistency. Recent hybrid methods decouple 3D simulation from diffusion rendering, but 3D scene construction can distort geometry or materials and downstream diffusion can still alter the prescribed motion.

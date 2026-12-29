@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>从首帧到有效程序 · PixelWorld 独立实验</title>
+  <meta name="description" content="逐次核对 PixelWorld 独立复现实验中的模型请求、工具反馈、代码、视频和首稿前后的时间与 token 开销。">
+  <link rel="icon" href="../media/icon.png">
+  <link rel="stylesheet" href="../pixelworld.css">
+  <link rel="stylesheet" href="runs.css">
+  <script defer src="runs.js"></script>
+</head>
+<body>
+  <header class="mast wrap">
+    <h1><a href="../"><img src="../media/logo.png" width="1417" height="228" alt="PixelWorld"></a><span>生成实验</span></h1>
+    <div class="resources">
+      <a href="../">程序复测</a>
+      <a href="https://github.com/forthloth/pixel-world/tree/main/harness">Harness 源码</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="tabs" aria-label="实验案例" role="navigation" id="cases"></div>
+    <p id="status" role="status">正在加载实验记录…</p>
+    <article id="experiment" hidden>
+      <section>
+        <div class="section-head">
+          <h2 id="title"></h2>
+          <span id="model"></span>
+        </div>
+        <p class="lead" id="summary"></p>
+        <div id="media"></div>
+        <div class="resources links">
+          <details id="prompt">
+            <summary>任务原文</summary>
+            <p lang="en"></p>
+          </details>
+          <a id="input">首次完整请求</a>
+          <a id="frame">输入首帧</a>
+          <a id="dataset"></a>
+        </div>
+      </section>
+      <section>
+        <div class="section-head">
+          <h2>第一份有效程序用了多久？</h2>
+          <a id="report" download>下载逐次记录 JSON</a>
+        </div>
+        <div id="phases"></div>
+        <ul id="findings"></ul>
+        <p class="note">首稿计时截至首次执行通过格式与首帧校验，含本次执行。通过校验只说明输出符合提交要求，运动与接触质量需另行评估。</p>
+      </section>
+      <section>
+        <div class="section-head">
+          <h2>逐次调用</h2>
+          <div class="legend"><span>模型请求</span><span>工具执行</span></div>
+        </div>
+        <div id="trace"></div>
+        <p class="note">输入含缓存读取，输出含推理 token。模型时间包含网络等待，首段可见输出的延迟无法直接换算为思考时间。短于 0.01 秒的工具调用记作 &lt;0.01。</p>
+        <details id="notes"><summary>实验条件与局限</summary><ul></ul></details>
+      </section>
+    </article>
+    <section id="overview" hidden>
+      <div class="section-head">
+        <h2>案例对照</h2>
+        <div class="legend"><span>至首稿</span><span>首稿后</span></div>
+      </div>
+      <div id="comparison"></div>
+      <div id="pilots" hidden>
+        <h3 class="trace-title">预试验 · 文本指令接口</h3>
+        <p class="note">预试验通过解析回复文本执行工具，主实验使用原生函数调用。两种接口分开统计。</p>
+      </div>
+      <p class="note">计时含模型、工具和调用间隔，扣除断线至恢复的间隔。机械臂曾恢复一次，未返回的用量未知。各案例只运行一次。</p>
+      <p class="note">另有两次接口调试因预览路径检查异常而中止，未产出程序。<a href="debug.json">查看调试记录</a></p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>独立复现 · 论文算法 1 与附录 A.3</span>
+    <div class="resources">
+      <a href="https://spherelab.ai/PixelWorld/media/PixelWorld.pdf#page=22">论文提示词</a>
+      <a href="https://github.com/Sphere-AI-Lab/PixelWorld">原始项目</a>
+    </div>
+  </footer>
+</body>
+</html>
