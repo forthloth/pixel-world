@@ -8,6 +8,31 @@ const modes = {
   plate:["spatial-flux", null, "额外的事后对照。第 56–90 帧共用一张 ImageGen 人物底图，握姿固定，照片仍由原程序驱动。其余 85 帧完全相同。"]
 };
 const labels = {human:"原始 · 纯程序", hybrid:"原始 · 扩散", spatial:"三维 · 纯程序", "spatial-flux":"三维 · 扩散"};
+const controls = [$("play"), $("scrub"), ...document.querySelectorAll("[data-frame]")];
+const clips = new Map();
+let active;
+
+// Each five-second clip is small. A local blob supports frame seeks even when
+// the CDN ignores a Range request. Share the same clip across comparisons.
+function clip(path) {
+  if (!clips.has(path)) {
+    clips.set(path, fetch(path).then(async response => {
+      if (!response.ok) throw new Error(path);
+      return URL.createObjectURL(await response.blob());
+    }).catch(error => {
+      clips.delete(path);
+      throw error;
+    }));
+  }
+  return clips.get(path);
+}
+function loading(busy) {
+  $("compare").setAttribute("aria-busy", busy);
+  for (const control of controls) control.disabled = busy;
+}
+function ready() {
+  if (pair.every(v => v.readyState >= 3 && !v.error)) loading(false);
+}
 const frame = () => Math.min(119, Math.floor(pair[0].currentTime * 24));
 function clock(i) {
   $("scrub").value = i;
@@ -51,8 +76,11 @@ $("scrub").oninput = e => seek(Number(e.target.value));
 for (const b of document.querySelectorAll("[data-frame]")) b.onclick = () => seek(Number(b.dataset.frame));
 function select() {
   const hash = location.hash.slice(1);
-  if (!Object.hasOwn(modes,hash) && pair[0].getAttribute("src")) return;
+  if (!Object.hasOwn(modes,hash) && active) return;
   const mode = Object.hasOwn(modes,hash) ? hash : "spatial";
+  active = mode;
+  loading(true);
+  $("error").hidden = true;
   const plate = mode === "plate";
   $("leftTitle").textContent = plate ? "三维扩散组原片" : "纯程序";
   $("rightTitle").textContent = plate ? "额外补一张人物底图" : "程序 + 单次扩散";
@@ -62,9 +90,16 @@ function select() {
     const id = modes[mode][i], a = $(i ? "rightLink" : "leftLink");
     a.href = id ? `../runs/#${id}` : (plate ? "plate.json" : "report.json");
     a.textContent = id ? "逐次调用" : "逐帧验证";
-    v.src = id ? `../runs/${id}/${mode === "swap" ? "first" : "final"}.mp4` : (plate ? "plate.mp4" : "swapped.mp4");
-    v.onerror = fail;
+    const path = id ? `../runs/${id}/${mode === "swap" ? "first" : "final"}.mp4` : (plate ? "plate.mp4" : "swapped.mp4");
+    v.dataset.src = path;
+    v.removeAttribute("src");
     v.load();
+    clip(path).then(url => {
+      if (mode !== active) return;
+      v.oncanplay = ready;
+      v.onerror = fail;
+      v.src = url;
+    }).catch(() => { if (mode === active) fail(); });
   }
   $("caption").textContent = modes[mode][2];
   clock(0);

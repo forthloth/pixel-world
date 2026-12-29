@@ -4,6 +4,8 @@
 .modes button[aria-pressed=true] { border-color:var(--teal); background:var(--teal); color:white }
 video,.prints img { display:block; width:100%; aspect-ratio:16/9; border-radius:4px }
 video { background:#eee url(../runs/human/workspace/first_frame.png) center/cover }
+#compare[aria-busy=true] video { opacity:.65 }
+:disabled { cursor:wait; opacity:.5 }
 .shortcuts { gap:8px 14px }
 .shortcuts button { padding:3px 14px; min-height:32px }
 #caption { font-size:15px; color:var(--ink) }
